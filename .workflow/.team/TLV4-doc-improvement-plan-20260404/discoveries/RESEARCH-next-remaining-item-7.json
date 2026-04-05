@@ -1,0 +1,22 @@
+{
+  "task_id": "RESEARCH-next-remaining-item-7",
+  "status": "task_complete",
+  "ref": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-7.md",
+  "findings": {
+    "complexity": "low",
+    "codebase_present": true,
+    "dimensions": [
+      "doc backlog validation",
+      "current implementation gap",
+      "collision risk",
+      "unit-test seam"
+    ],
+    "discuss_verdict": "recommend voucher stream pending-list recovery hardening next"
+  },
+  "data": {
+    "output_paths": [
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-7.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-7.json"
+    ]
+  }
+}

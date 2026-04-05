@@ -1,0 +1,13 @@
+{
+  "id": "RESEARCH-next-remaining-item-3",
+  "status": "completed",
+  "role": "analyst",
+  "findings": "Recommend the remaining CacheClient rebuild observability slice next: add rebuild-count and rebuild-duration metrics around the mutex and optionally logical-expire rebuild paths. It is explicitly documented, stays within CacheClient plus its tests, is unit-testable with mocks, and is narrower than the remaining blog/comment or lock-wait items.",
+  "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-3.md",
+  "files_modified": [
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-3.md",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-3.json",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json"
+  ],
+  "error": ""
+}

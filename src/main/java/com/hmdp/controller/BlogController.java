@@ -29,8 +29,7 @@ public class BlogController {
 
     @PostMapping
     public Result saveBlog(@RequestBody Blog blog) {
-
-        return Result.ok(blog);
+        return blogService.saveBlog(blog);
     }
 
     @PutMapping("/like/{id}")

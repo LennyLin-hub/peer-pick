@@ -1,0 +1,12 @@
+{
+  "id": "RESEARCH-next-doc-improvement-item",
+  "status": "completed",
+  "role": "analyst",
+  "findings": "Recommend the documented social-edge hardening item, scoped first to FollowServiceImpl. It is explicitly listed in the checklist, avoids already-dirty files, fixes duplicate/self-follow edge cases caused by missing guards and no DB uniqueness, and is fully unit-testable without external services.",
+  "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-doc-improvement-item.md",
+  "files_modified": [
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-doc-improvement-item.md",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-doc-improvement-item.json"
+  ],
+  "error": ""
+}

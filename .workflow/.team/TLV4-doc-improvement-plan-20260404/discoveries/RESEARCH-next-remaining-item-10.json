@@ -1,0 +1,22 @@
+{
+  "task_id": "RESEARCH-next-remaining-item-10",
+  "status": "task_complete",
+  "ref": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-10.md",
+  "findings": {
+    "complexity": "low",
+    "codebase_present": true,
+    "dimensions": [
+      "doc backlog validation",
+      "current implementation seam",
+      "unit-test reuse",
+      "collision risk"
+    ],
+    "discuss_verdict": "recommend ShopServiceImpl preheat-effect metrics next"
+  },
+  "data": {
+    "output_paths": [
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-10.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-10.json"
+    ]
+  }
+}

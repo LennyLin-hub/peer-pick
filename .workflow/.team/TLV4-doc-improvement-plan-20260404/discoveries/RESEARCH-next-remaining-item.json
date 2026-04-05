@@ -1,0 +1,12 @@
+{
+  "id": "RESEARCH-next-remaining-item",
+  "status": "completed",
+  "role": "analyst",
+  "findings": "Recommend the documented CacheClient metrics slice first: add cache-hit and null-hit observability in clean utility files. It is explicitly listed in the checklist, avoids collision with already modified social-service files, stays low-risk, and is unit-testable with mocked StringRedisTemplate only.",
+  "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item.md",
+  "files_modified": [
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item.md",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item.json"
+  ],
+  "error": ""
+}

@@ -1,0 +1,31 @@
+{
+  "task_id": "RESEARCH-doc-improvement-plan",
+  "role": "analyst",
+  "session_id": "TLV4-doc-improvement-plan-20260404",
+  "problem_statement": "Locate the repository documentation that defines the HMDP upgrade improvement plan, extract the concrete implementation items, and map those items to the code modules most likely to change.",
+  "target_users": [
+    "coordinator",
+    "implementer",
+    "reviewer"
+  ],
+  "domain": "Spring Boot + Redis backend modernization for redis-hmdp",
+  "constraints": [
+    "No source-code changes in this task",
+    "Use repository state as the source of truth",
+    "Session handoff path was missing and had to be created locally for artifacts",
+    "No local .workflow/tasks.json existed before execution"
+  ],
+  "exploration_dimensions": [
+    "Which document is the concrete improvement plan versus the high-level strategy",
+    "Which checklist items already map cleanly to existing classes",
+    "Which items require new modules, tables, or middleware",
+    "Which checklist entries are already validated by current code defects",
+    "Whether recent workflow/session artifacts indicate overlapping work"
+  ],
+  "codebase_present": true,
+  "seed_sources": [
+    "docs/hmdp-plus-upgrade-plan.md",
+    "docs/hmdp-plus-checklist.md",
+    "README.md"
+  ]
+}

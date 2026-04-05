@@ -95,28 +95,63 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements IB
     @Override
     public Result likeBlog(Long id) {
         // 1.获取登录用户
-        Long userId = UserHolder.getUser().getId();
+        UserDTO user = UserHolder.getUser();
+        if (user == null) {
+            return Result.fail("请先登录");
+        }
+        if (id == null) {
+            return Result.fail("笔记不存在！");
+        }
+        Blog blog = loadBlog(id);
+        if (blog == null) {
+            return Result.fail("笔记不存在！");
+        }
+        Long userId = user.getId();
         // 2.判断当前登录用户是否已经点赞
         String key = BLOG_LIKED_KEY + id;
-        Double score = stringRedisTemplate.opsForZSet().score(key, userId.toString());
+        Double score = getBlogLikeScore(key, userId);
         if (score == null) {
             // 3.如果未点赞，可以点赞
             // 3.1.数据库点赞数 + 1
-            boolean isSuccess = update().setSql("liked = liked + 1").eq("id", id).update();
+            boolean isSuccess = incrementBlogLike(id);
             // 3.2.保存用户到Redis的set集合  zadd key value score
             if (isSuccess) {
-                stringRedisTemplate.opsForZSet().add(key, userId.toString(), System.currentTimeMillis());
+                addBlogLikeToCache(key, userId);
             }
         } else {
             // 4.如果已点赞，取消点赞
             // 4.1.数据库点赞数 -1
-            boolean isSuccess = update().setSql("liked = liked - 1").eq("id", id).update();
+            boolean isSuccess = decrementBlogLike(id);
             // 4.2.把用户从Redis的set集合移除
             if (isSuccess) {
-                stringRedisTemplate.opsForZSet().remove(key, userId.toString());
+                removeBlogLikeFromCache(key, userId);
             }
         }
         return Result.ok();
+    }
+
+    protected Blog loadBlog(Long id) {
+        return getById(id);
+    }
+
+    protected Double getBlogLikeScore(String key, Long userId) {
+        return stringRedisTemplate.opsForZSet().score(key, userId.toString());
+    }
+
+    protected boolean incrementBlogLike(Long id) {
+        return update().setSql("liked = liked + 1").eq("id", id).update();
+    }
+
+    protected boolean decrementBlogLike(Long id) {
+        return update().setSql("liked = liked - 1").eq("id", id).update();
+    }
+
+    protected void addBlogLikeToCache(String key, Long userId) {
+        stringRedisTemplate.opsForZSet().add(key, userId.toString(), System.currentTimeMillis());
+    }
+
+    protected void removeBlogLikeFromCache(String key, Long userId) {
+        stringRedisTemplate.opsForZSet().remove(key, userId.toString());
     }
 
     @Override
@@ -168,13 +203,9 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements IB
     public Result queryBlogOfFollow(Long max, Integer offset) {
         // 1.获取当前用户
         Long userId = UserHolder.getUser().getId();
-        // 2.查询收件箱 ZREVRANGEBYSCORE key Max Min LIMIT offset count
-        String key = FEED_KEY + userId;
-        Set<ZSetOperations.TypedTuple<String>> typedTuples = stringRedisTemplate.opsForZSet()
-                .reverseRangeByScoreWithScores(key, 0, max, offset, 2);
-        // 3.非空判断
+        Set<ZSetOperations.TypedTuple<String>> typedTuples = queryFeedEntries(userId, max, offset);
         if (typedTuples == null || typedTuples.isEmpty()) {
-            return Result.ok();
+            return Result.ok(buildScrollResult(Collections.emptyList(), normalizeMinTime(max), normalizeOffset(offset)));
         }
         // 4.解析数据：blogId、minTime（时间戳）、offset
         List<Long> ids = new ArrayList<>(typedTuples.size());
@@ -192,25 +223,56 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements IB
                 os = 1;
             }
         }
+        os = resolveOffset(max, offset, minTime, os);
 
         // 5.根据id查询blog
-        String idStr = StrUtil.join(",", ids);
-        List<Blog> blogs = query().in("id", ids).last("ORDER BY FIELD(id," + idStr + ")").list();
-
-        for (Blog blog : blogs) {
-            // 5.1.查询blog有关的用户
-            queryBlogUser(blog);
-            // 5.2.查询blog是否被点赞
-            isBlogLiked(blog);
-        }
+        List<Blog> blogs = loadBlogsByIds(ids);
+        enrichBlogs(blogs);
 
         // 6.封装并返回
-        ScrollResult r = new ScrollResult();
-        r.setList(blogs);
-        r.setOffset(os);
-        r.setMinTime(minTime);
+        return Result.ok(buildScrollResult(blogs, minTime, os));
+    }
 
-        return Result.ok(r);
+    protected Set<ZSetOperations.TypedTuple<String>> queryFeedEntries(Long userId, Long max, Integer offset) {
+        String key = FEED_KEY + userId;
+        return stringRedisTemplate.opsForZSet()
+                .reverseRangeByScoreWithScores(key, 0, normalizeMinTime(max), normalizeOffset(offset), 2);
+    }
+
+    protected List<Blog> loadBlogsByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        String idStr = StrUtil.join(",", ids);
+        return query().in("id", ids).last("ORDER BY FIELD(id," + idStr + ")").list();
+    }
+
+    protected void enrichBlogs(List<Blog> blogs) {
+        for (Blog blog : blogs) {
+            queryBlogUser(blog);
+            isBlogLiked(blog);
+        }
+    }
+
+    protected ScrollResult buildScrollResult(List<?> blogs, long minTime, int offset) {
+        ScrollResult result = new ScrollResult();
+        result.setList(blogs);
+        result.setMinTime(minTime);
+        result.setOffset(offset);
+        return result;
+    }
+
+    protected long normalizeMinTime(Long max) {
+        return max == null ? 0L : max;
+    }
+
+    protected int normalizeOffset(Integer offset) {
+        return offset == null || offset < 0 ? 0 : offset;
+    }
+
+    protected int resolveOffset(Long max, Integer offset, long minTime, int duplicateCount) {
+        int normalizedOffset = normalizeOffset(offset);
+        return max != null && minTime == max ? duplicateCount : duplicateCount + normalizedOffset;
     }
 
     private void queryBlogUser(Blog blog) {

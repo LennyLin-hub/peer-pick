@@ -2,8 +2,6 @@ package com.hmdp.service.impl;
 
 import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hmdp.dto.Result;
@@ -11,7 +9,6 @@ import com.hmdp.entity.Shop;
 import com.hmdp.mapper.ShopMapper;
 import com.hmdp.service.IShopService;
 import com.hmdp.utils.CacheClient;
-import com.hmdp.utils.RedisData;
 import com.hmdp.utils.SystemConstants;
 import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.GeoResult;
@@ -23,10 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.time.LocalDateTime;
+import javax.annotation.PostConstruct;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import static com.hmdp.utils.RedisConstants.*;
@@ -40,6 +36,21 @@ import static com.hmdp.utils.RedisConstants.*;
 @Service
 public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IShopService {
 
+    private static final String SHOP_QUERY_METRICS_KEY = "metrics:shop:queryById";
+    private static final String SHOP_QUERY_METRIC_REQUESTS = "requests";
+    private static final String SHOP_QUERY_METRIC_HITS = "hits";
+    private static final String SHOP_QUERY_METRIC_MISSES = "misses";
+    private static final String SHOP_PREHEAT_METRICS_KEY = "metrics:shop:preheat";
+    private static final String SHOP_PREHEAT_METRIC_ATTEMPTS = "attempts";
+    private static final String SHOP_PREHEAT_METRIC_SUCCESS = "success";
+    private static final String SHOP_PREHEAT_METRIC_MISSES = "misses";
+    private static final long SHOP_LOCAL_CACHE_TTL_SECONDS = 30L;
+    private static final long SHOP_LOCAL_NULL_CACHE_TTL_SECONDS = 5L;
+    private static final int SHOP_LOCAL_CACHE_MAX_SIZE = 2048;
+    private static final long SHOP_BLOOM_FILTER_BITS = 1L << 24;
+    private static final int SHOP_BLOOM_HASH_COUNT = 3;
+    private static final int[] SHOP_BLOOM_SEEDS = {3, 5, 7};
+
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
@@ -47,25 +58,260 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
     @Resource
     private CacheClient cacheClient;
 
+    private final ConcurrentHashMap<Long, LocalShopCacheEntry> localShopCache = new ConcurrentHashMap<>();
+
+    @PostConstruct
+    private void initBloomFilter() {
+        try {
+            List<Shop> shops = lambdaQuery().select(Shop::getId).list();
+            for (Shop shop : shops) {
+                if (shop != null && shop.getId() != null) {
+                    putShopIdToBloomFilter(shop.getId());
+                }
+            }
+        } catch (Exception ignored) {
+            // Bloom filter is a best-effort accelerator and must not block startup.
+        }
+    }
+
     @Override
     public Result queryById(Long id) {
-
-        // 解决缓存穿透
-        Shop shop = cacheClient
-                .queryWithPassThrough(CACHE_SHOP_KEY, id, Shop.class, this::getById, CACHE_SHOP_TTL, TimeUnit.MINUTES);
-
-        // 互斥锁解决缓存击穿
-        // Shop shop = cacheClient
-        //         .queryWithMutex(CACHE_SHOP_KEY, id, Shop.class, this::getById, CACHE_SHOP_TTL, TimeUnit.MINUTES);
-
-//        // 逻辑过期解决缓存击穿
-//         Shop shop = cacheClient
-//                 .queryWithLogicalExpire(CACHE_SHOP_KEY, id, Shop.class,this::getById,CACHE_SHOP_TTL,TimeUnit.MINUTES );
-        if (shop==null){
+        if (id == null || id <= 0 || !mightContainShopId(id)) {
             return Result.fail("店铺不存在");
         }
-                // 7.返回
+        recordQueryByIdRequest();
+        LocalShopCacheEntry localCacheEntry = getLocalShopCacheEntry(id);
+        if (localCacheEntry != null) {
+            recordQueryByIdHit();
+            return localCacheEntry.isPresent()
+                    ? Result.ok(localCacheEntry.getShop())
+                    : Result.fail("店铺不存在");
+        }
+        // 优先走逻辑过期缓存，命中后可直接返回，过期则由 CacheClient 触发重建
+        Shop shop = cacheClient.queryWithLogicalExpire(
+                CACHE_SHOP_KEY, id, Shop.class, this::loadShopById, CACHE_SHOP_TTL, TimeUnit.MINUTES
+        );
+        if (shop != null) {
+            recordQueryByIdHit();
+            cacheLocalShop(id, shop);
+            return Result.ok(shop);
+        }
+
+        recordQueryByIdMiss();
+        // 冷启动场景：缓存为空时，回源一次并补写逻辑过期缓存
+        shop = loadShopById(id);
+        if (shop == null) {
+            cacheLocalShopMissing(id);
+            return Result.fail("店铺不存在");
+        }
+        cacheClient.setWithLogicalExpire(CACHE_SHOP_KEY + id, shop, CACHE_SHOP_TTL, TimeUnit.MINUTES);
+        cacheLocalShop(id, shop);
         return Result.ok(shop);
+    }
+
+    @Override
+    @Transactional
+    public boolean save(Shop entity) {
+        boolean saved = persistShop(entity);
+        if (saved && entity != null && entity.getId() != null) {
+            putShopIdToBloomFilter(entity.getId());
+            evictLocalShopCache(entity.getId());
+        }
+        return saved;
+    }
+
+    void saveShop2Redis(Long id, Long expireSeconds) {
+        if (id == null || expireSeconds == null || expireSeconds <= 0) {
+            return;
+        }
+        recordShopPreheatAttempt();
+        Shop shop = loadShopById(id);
+        if (shop == null) {
+            recordShopPreheatMiss();
+            cacheLocalShopMissing(id);
+            return;
+        }
+        cacheClient.setWithLogicalExpire(CACHE_SHOP_KEY + id, shop, expireSeconds, TimeUnit.SECONDS);
+        cacheLocalShop(id, shop, expireSeconds);
+        recordShopPreheatSuccess();
+    }
+
+    protected Shop loadShopById(Long id) {
+        return getById(id);
+    }
+
+    protected boolean persistShop(Shop entity) {
+        return super.save(entity);
+    }
+
+    private void recordQueryByIdRequest() {
+        incrementShopQueryMetric(SHOP_QUERY_METRIC_REQUESTS);
+    }
+
+    private void recordQueryByIdHit() {
+        incrementShopQueryMetric(SHOP_QUERY_METRIC_HITS);
+    }
+
+    private void recordQueryByIdMiss() {
+        incrementShopQueryMetric(SHOP_QUERY_METRIC_MISSES);
+    }
+
+    private void incrementShopQueryMetric(String metricField) {
+        try {
+            stringRedisTemplate.opsForHash().increment(SHOP_QUERY_METRICS_KEY, metricField, 1L);
+        } catch (Exception ignored) {
+            // Metrics are best-effort and must never break the query path.
+        }
+    }
+
+    private void recordShopPreheatAttempt() {
+        incrementShopPreheatMetric(SHOP_PREHEAT_METRIC_ATTEMPTS);
+    }
+
+    private void recordShopPreheatSuccess() {
+        incrementShopPreheatMetric(SHOP_PREHEAT_METRIC_SUCCESS);
+    }
+
+    private void recordShopPreheatMiss() {
+        incrementShopPreheatMetric(SHOP_PREHEAT_METRIC_MISSES);
+    }
+
+    private void incrementShopPreheatMetric(String metricField) {
+        try {
+            stringRedisTemplate.opsForHash().increment(SHOP_PREHEAT_METRICS_KEY, metricField, 1L);
+        } catch (Exception ignored) {
+            // Metrics are best-effort and must never break cache preheat.
+        }
+    }
+
+    private LocalShopCacheEntry getLocalShopCacheEntry(Long id) {
+        if (id == null) {
+            return null;
+        }
+        LocalShopCacheEntry entry = localShopCache.get(id);
+        if (entry == null) {
+            return null;
+        }
+        if (entry.isExpired()) {
+            localShopCache.remove(id, entry);
+            return null;
+        }
+        return entry;
+    }
+
+    private void cacheLocalShop(Long id, Shop shop) {
+        cacheLocalShop(id, shop, SHOP_LOCAL_CACHE_TTL_SECONDS);
+    }
+
+    private void cacheLocalShop(Long id, Shop shop, long ttlSeconds) {
+        if (id == null || shop == null || ttlSeconds <= 0) {
+            return;
+        }
+        putLocalShopCache(id, LocalShopCacheEntry.present(shop, ttlSeconds));
+    }
+
+    private void cacheLocalShopMissing(Long id) {
+        if (id == null) {
+            return;
+        }
+        putLocalShopCache(id, LocalShopCacheEntry.missing(SHOP_LOCAL_NULL_CACHE_TTL_SECONDS));
+    }
+
+    private void evictLocalShopCache(Long id) {
+        if (id != null) {
+            localShopCache.remove(id);
+        }
+    }
+
+    private void putLocalShopCache(Long id, LocalShopCacheEntry entry) {
+        localShopCache.put(id, entry);
+        trimLocalShopCache();
+    }
+
+    private boolean mightContainShopId(Long id) {
+        for (int i = 0; i < SHOP_BLOOM_HASH_COUNT; i++) {
+            long offset = bloomOffset(id, SHOP_BLOOM_SEEDS[i]);
+            Boolean present = stringRedisTemplate.opsForValue().getBit(SHOP_BLOOM_FILTER_KEY, offset);
+            if (!Boolean.TRUE.equals(present)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void putShopIdToBloomFilter(Long id) {
+        for (int i = 0; i < SHOP_BLOOM_HASH_COUNT; i++) {
+            long offset = bloomOffset(id, SHOP_BLOOM_SEEDS[i]);
+            stringRedisTemplate.opsForValue().setBit(SHOP_BLOOM_FILTER_KEY, offset, true);
+        }
+    }
+
+    private long bloomOffset(Long id, int seed) {
+        long hash = mix64(id ^ (seed * 0x9e3779b97f4a7c15L));
+        return Long.remainderUnsigned(hash, SHOP_BLOOM_FILTER_BITS);
+    }
+
+    private long mix64(long value) {
+        value ^= (value >>> 33);
+        value *= 0xff51afd7ed558ccdL;
+        value ^= (value >>> 33);
+        value *= 0xc4ceb9fe1a85ec53L;
+        value ^= (value >>> 33);
+        return value;
+    }
+
+    private void trimLocalShopCache() {
+        if (localShopCache.size() <= SHOP_LOCAL_CACHE_MAX_SIZE) {
+            return;
+        }
+        for (Map.Entry<Long, LocalShopCacheEntry> cacheEntry : localShopCache.entrySet()) {
+            if (localShopCache.size() <= SHOP_LOCAL_CACHE_MAX_SIZE) {
+                break;
+            }
+            if (cacheEntry.getValue().isExpired()) {
+                localShopCache.remove(cacheEntry.getKey(), cacheEntry.getValue());
+            }
+        }
+        if (localShopCache.size() <= SHOP_LOCAL_CACHE_MAX_SIZE) {
+            return;
+        }
+        Iterator<Long> iterator = localShopCache.keySet().iterator();
+        while (localShopCache.size() > SHOP_LOCAL_CACHE_MAX_SIZE && iterator.hasNext()) {
+            iterator.next();
+            iterator.remove();
+        }
+    }
+
+    private static class LocalShopCacheEntry {
+        private final Shop shop;
+        private final boolean present;
+        private final long expireAtMillis;
+
+        private LocalShopCacheEntry(Shop shop, boolean present, long ttlSeconds) {
+            this.shop = shop;
+            this.present = present;
+            this.expireAtMillis = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(ttlSeconds);
+        }
+
+        static LocalShopCacheEntry present(Shop shop, long ttlSeconds) {
+            return new LocalShopCacheEntry(shop, true, ttlSeconds);
+        }
+
+        static LocalShopCacheEntry missing(long ttlSeconds) {
+            return new LocalShopCacheEntry(null, false, ttlSeconds);
+        }
+
+        boolean isPresent() {
+            return present;
+        }
+
+        Shop getShop() {
+            return shop;
+        }
+
+        boolean isExpired() {
+            return System.currentTimeMillis() >= expireAtMillis;
+        }
     }
 
 
@@ -93,6 +339,7 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
         updateById(shop);
         // 2.删除缓存
         stringRedisTemplate.delete(CACHE_SHOP_KEY + id);
+        evictLocalShopCache(id);
         return Result.ok();
     }
 

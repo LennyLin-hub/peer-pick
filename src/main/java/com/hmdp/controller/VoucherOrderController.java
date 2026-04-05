@@ -2,7 +2,6 @@ package com.hmdp.controller;
 
 
 import com.hmdp.dto.Result;
-import com.hmdp.entity.VoucherOrder;
 import com.hmdp.service.IVoucherOrderService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,10 +27,7 @@ public class VoucherOrderController {
 
     @PostMapping("seckill/{id}")
     public Result seckillVoucher(@PathVariable("id") Long voucherId) {
-        log.info(voucherId.toString());
-        Result result = voucherOrderService.seckillVoucher(voucherId);
-        System.out.println(result.toString());
-
+        log.info("seckill voucher request, voucherId={}", voucherId);
         return voucherOrderService.seckillVoucher(voucherId);
     }
 }

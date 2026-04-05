@@ -28,6 +28,8 @@ import java.util.stream.Collectors;
 @Service
 public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> implements IFollowService {
 
+    private static final String FOLLOW_KEY_PREFIX = "follows:";
+
     @Resource
     private StringRedisTemplate stringRedisTemplate;
     @Resource
@@ -35,29 +37,35 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
 
     @Override
     public Result follow(Long followUserId, Boolean isFollow) {
-        // 1.获取登录用户
-        Long userId = UserHolder.getUser().getId();
-        String key = "follows:" + userId;
-        // 1.判断到底是关注还是取关
+        UserDTO user = UserHolder.getUser();
+        if (user == null) {
+            return Result.fail("请先登录");
+        }
+        Long userId = user.getId();
+        if (followUserId == null) {
+            return Result.fail("关注用户不能为空");
+        }
+        if (userId.equals(followUserId)) {
+            return Result.fail("不能关注自己");
+        }
+        if (isFollow == null) {
+            return Result.fail("操作类型不能为空");
+        }
+        String key = FOLLOW_KEY_PREFIX + userId;
         if (isFollow) {
-            // 2.关注，新增数据
-            Follow follow = new Follow();
-            follow.setUserId(userId);
-            follow.setFollowUserId(followUserId);
-            boolean isSuccess = save(follow);
-            if (isSuccess) {
-                // 把关注用户的id，放入redis的set集合 sadd userId followerUserId
-                stringRedisTemplate.opsForSet().add(key, followUserId.toString());
+            if (hasFollowRelation(userId, followUserId)) {
+                return Result.ok();
+            }
+            if (saveFollowRelation(userId, followUserId)) {
+                addFollowCache(key, followUserId);
             }
         } else {
-            // 3.取关，删除 delete from tb_follow where user_id = ? and follow_user_id = ?
-            boolean isSuccess = remove(new QueryWrapper<Follow>()
-                    .eq("user_id", userId).eq("follow_user_id", followUserId));
-            if (isSuccess) {
-                // 把关注用户的id从Redis集合中移除
-                stringRedisTemplate.opsForSet().remove(key, followUserId.toString());
+            if (!hasFollowRelation(userId, followUserId)) {
+                return Result.ok();
             }
-
+            if (removeFollowRelation(userId, followUserId)) {
+                removeFollowCache(key, followUserId);
+            }
         }
         return Result.ok();
     }
@@ -76,9 +84,9 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
     public Result followCommons(Long id) {
         // 1.获取当前用户
         Long userId = UserHolder.getUser().getId();
-        String key = "follows:" + userId;
+        String key = FOLLOW_KEY_PREFIX + userId;
         // 2.求交集
-        String key2 = "follows:" + id;
+        String key2 = FOLLOW_KEY_PREFIX + id;
         Set<String> intersect = stringRedisTemplate.opsForSet().intersect(key, key2);
         if (intersect == null || intersect.isEmpty()) {
             // 无交集
@@ -92,5 +100,30 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
                 .map(user -> BeanUtil.copyProperties(user, UserDTO.class))
                 .collect(Collectors.toList());
         return Result.ok(users);
+    }
+
+    protected boolean hasFollowRelation(Long userId, Long followUserId) {
+        return query().eq("user_id", userId).eq("follow_user_id", followUserId).count() > 0;
+    }
+
+    protected boolean saveFollowRelation(Long userId, Long followUserId) {
+        Follow follow = new Follow();
+        follow.setUserId(userId);
+        follow.setFollowUserId(followUserId);
+        return save(follow);
+    }
+
+    protected boolean removeFollowRelation(Long userId, Long followUserId) {
+        return remove(new QueryWrapper<Follow>()
+                .eq("user_id", userId)
+                .eq("follow_user_id", followUserId));
+    }
+
+    protected void addFollowCache(String key, Long followUserId) {
+        stringRedisTemplate.opsForSet().add(key, followUserId.toString());
+    }
+
+    protected void removeFollowCache(String key, Long followUserId) {
+        stringRedisTemplate.opsForSet().remove(key, followUserId.toString());
     }
 }

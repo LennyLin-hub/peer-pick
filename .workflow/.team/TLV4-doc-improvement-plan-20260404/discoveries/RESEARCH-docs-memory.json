@@ -1,0 +1,12 @@
+{
+  "id": "RESEARCH-docs-memory",
+  "status": "completed",
+  "role": "analyst",
+  "findings": "Docs, memory, and current code all point to seckill reliability/recovery as the main unfinished block. Pending-list stream alignment is already fixed; the real open work is durable order state, compensation/reconciliation, broader rate limiting, deeper cache hardening, and the untouched Boot 3/Java 17 migration. The candidate files are mainly VoucherOrderServiceImpl, seckill.lua, MvcConfig/LoginRateLimitInterceptor, CacheClient, ShopServiceImpl, and pom.xml.",
+  "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-docs-memory.md",
+  "files_modified": [
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-docs-memory.md",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-docs-memory.json"
+  ],
+  "error": ""
+}

@@ -1,0 +1,13 @@
+{
+  "id": "RESEARCH-next-remaining-item-4",
+  "status": "completed",
+  "role": "analyst",
+  "findings": "Recommend the remaining CacheClient lock-wait observability slice next: add best-effort mutex contention wait metrics in queryWithMutex() with focused CacheClientTest coverage. It is explicitly checklist-backed, stays within CacheClient plus its tests, and is narrower than rate limiting, local cache, Bloom filter, or voucher reliability work.",
+  "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-4.md",
+  "files_modified": [
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-4.md",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-4.json",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json"
+  ],
+  "error": ""
+}

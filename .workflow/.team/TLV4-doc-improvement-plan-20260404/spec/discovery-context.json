@@ -1,0 +1,212 @@
+{
+  "task_id": "RESEARCH-doc-improvement-plan",
+  "summary": {
+    "resolved_plan_doc": "docs/hmdp-plus-checklist.md",
+    "supporting_strategy_doc": "docs/hmdp-plus-upgrade-plan.md",
+    "why": "The checklist is the actionable document with P0/P1/P2 tasks and explicit file targets, while the upgrade plan provides the higher-level rationale and phase ordering."
+  },
+  "doc_evidence": [
+    {
+      "path": "docs/hmdp-plus-checklist.md",
+      "lines": "1-177",
+      "note": "Primary execution-oriented plan with concrete tasks, file references, priority fixes, execution order, and acceptance criteria."
+    },
+    {
+      "path": "docs/hmdp-plus-upgrade-plan.md",
+      "lines": "28-182",
+      "note": "Strategy document defining the upgrade goals, implementation phases, and preferred core modules."
+    },
+    {
+      "path": "README.md",
+      "lines": "48-51",
+      "note": "README links both docs under the '升级文档' section, confirming they are the intended upgrade/improvement documentation."
+    }
+  ],
+  "implementation_targets": [
+    {
+      "area": "Tech stack upgrade",
+      "items": [
+        "Spring Boot 3.x",
+        "Java 17+",
+        "javax -> jakarta migration",
+        "dependency upgrades"
+      ],
+      "likely_files": [
+        "pom.xml",
+        "src/main/java/com/hmdp/HmDianPingApplication.java",
+        "src/main/java/com/hmdp/config/MvcConfig.java",
+        "src/main/java/com/hmdp/utils/LoginInterceptor.java",
+        "src/main/java/com/hmdp/utils/RefreshTokenInterceptor.java",
+        "src/main/java/com/hmdp/service/impl/UserServiceImpl.java"
+      ],
+      "evidence": [
+        "pom.xml:5-18, 20-95",
+        "src/main/java/com/hmdp/config/MvcConfig.java:10",
+        "src/main/java/com/hmdp/service/impl/UserServiceImpl.java:21-22"
+      ]
+    },
+    {
+      "area": "Entry rate limiting",
+      "items": [
+        "Unified limiter",
+        "IP/user/interface dimensions",
+        "stricter seckill threshold",
+        "login/code anti-abuse",
+        "rejection reason and logging"
+      ],
+      "likely_files": [
+        "src/main/java/com/hmdp/config/MvcConfig.java",
+        "src/main/java/com/hmdp/controller/UserController.java",
+        "src/main/java/com/hmdp/controller/VoucherOrderController.java",
+        "src/main/java/com/hmdp/service/impl/UserServiceImpl.java",
+        "new interceptor/filter/aspect package"
+      ],
+      "evidence": [
+        "docs/hmdp-plus-upgrade-plan.md:61-77",
+        "docs/hmdp-plus-checklist.md:21-35",
+        "src/main/java/com/hmdp/config/MvcConfig.java:18-32"
+      ]
+    },
+    {
+      "area": "Cache hardening",
+      "items": [
+        "L1 local cache",
+        "Bloom filter",
+        "preheating",
+        "logical-expire default path",
+        "cache metrics"
+      ],
+      "likely_files": [
+        "src/main/java/com/hmdp/utils/CacheClient.java",
+        "src/main/java/com/hmdp/service/impl/ShopServiceImpl.java",
+        "src/main/java/com/hmdp/utils/RedisConstants.java",
+        "new cache metrics/local-cache support classes"
+      ],
+      "evidence": [
+        "docs/hmdp-plus-upgrade-plan.md:79-95",
+        "docs/hmdp-plus-checklist.md:51-64",
+        "src/main/java/com/hmdp/utils/CacheClient.java:33-177",
+        "src/main/java/com/hmdp/service/impl/ShopServiceImpl.java:50-69"
+      ]
+    },
+    {
+      "area": "Seckill reliability and message recovery",
+      "items": [
+        "order status state machine",
+        "deduplication",
+        "failure compensation",
+        "reconciliation",
+        "pending-list recovery",
+        "message logs"
+      ],
+      "likely_files": [
+        "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+        "src/main/resources/seckill.lua",
+        "src/main/java/com/hmdp/controller/VoucherOrderController.java",
+        "new order-state/outbox/reconciliation modules",
+        "new database tables for order state and reconciliation"
+      ],
+      "evidence": [
+        "docs/hmdp-plus-upgrade-plan.md:96-159",
+        "docs/hmdp-plus-checklist.md:36-49, 68-105",
+        "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:70-255",
+        "src/main/resources/seckill.lua:1-21"
+      ]
+    },
+    {
+      "area": "Sharding preparation",
+      "items": [
+        "shard key design",
+        "global IDs",
+        "routing layer",
+        "split order/reconciliation tables"
+      ],
+      "likely_files": [
+        "src/main/java/com/hmdp/utils/RedisIdWorker.java",
+        "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+        "new routing config",
+        "src/main/resources/db/hmdp.sql"
+      ],
+      "evidence": [
+        "docs/hmdp-plus-upgrade-plan.md:134-148",
+        "docs/hmdp-plus-checklist.md:81-93"
+      ]
+    },
+    {
+      "area": "Observability and hot-spot metrics",
+      "items": [
+        "hot key statistics",
+        "rebuild duration",
+        "lock wait time",
+        "interface hit rate",
+        "preheat effectiveness"
+      ],
+      "likely_files": [
+        "src/main/java/com/hmdp/utils/CacheClient.java",
+        "src/main/java/com/hmdp/service/impl/ShopServiceImpl.java",
+        "new metrics integration/config package"
+      ],
+      "evidence": [
+        "docs/hmdp-plus-checklist.md:107-119"
+      ]
+    },
+    {
+      "area": "Blog/social completion",
+      "items": [
+        "complete blog publish flow",
+        "complete comments API",
+        "feed pagination improvements",
+        "like/follow edge handling"
+      ],
+      "likely_files": [
+        "src/main/java/com/hmdp/controller/BlogController.java",
+        "src/main/java/com/hmdp/controller/BlogCommentsController.java",
+        "src/main/java/com/hmdp/service/impl/BlogServiceImpl.java",
+        "src/main/java/com/hmdp/service/impl/FollowServiceImpl.java"
+      ],
+      "evidence": [
+        "docs/hmdp-plus-checklist.md:135-147"
+      ]
+    }
+  ],
+  "validated_current_gaps": [
+    {
+      "item": "VoucherOrderController double-invokes the seckill service",
+      "doc_ref": "docs/hmdp-plus-checklist.md:151-153",
+      "code_ref": "src/main/java/com/hmdp/controller/VoucherOrderController.java:30-35"
+    },
+    {
+      "item": "BlogController.saveBlog does not call the service layer",
+      "doc_ref": "docs/hmdp-plus-checklist.md:151-152",
+      "code_ref": "src/main/java/com/hmdp/controller/BlogController.java:30-34"
+    },
+    {
+      "item": "BlogCommentsController is empty",
+      "doc_ref": "docs/hmdp-plus-checklist.md:153-154",
+      "code_ref": "src/main/java/com/hmdp/controller/BlogCommentsController.java:11-15"
+    },
+    {
+      "item": "ShopTypeServiceImpl does not guard against a null Redis list and only treats empty DB results as failure",
+      "doc_ref": "docs/hmdp-plus-checklist.md:154-161",
+      "code_ref": "src/main/java/com/hmdp/service/impl/ShopTypeServiceImpl.java:37-63"
+    }
+  ],
+  "recent_overlap_scan": {
+    "window_days": 7,
+    "workflow_artifacts_found": [],
+    "notes": [
+      "No .workflow directory existed in the repo before artifact creation for this task.",
+      "No nearby parent directories contained .workflow, .analysis, .lite-plan, or .debug session folders.",
+      "Recently modified files were docs/hmdp-plus-upgrade-plan.md, docs/hmdp-plus-checklist.md, README.md, pom.xml, application.yaml, and seckill.lua."
+    ]
+  },
+  "complexity": "high",
+  "dimensions": [
+    "documentation-to-code traceability",
+    "production hardening scope",
+    "current defect confirmation",
+    "new-module surface area",
+    "session overlap risk"
+  ],
+  "discuss_verdict": "proceed"
+}

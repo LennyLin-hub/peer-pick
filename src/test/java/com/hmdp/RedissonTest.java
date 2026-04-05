@@ -2,6 +2,7 @@ package com.hmdp;
 
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
@@ -12,6 +13,7 @@ import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @SpringBootTest
+@Disabled("Manual Redisson integration test; requires a reachable Redis instance")
 class RedissonTest {
 
     @Resource

@@ -1,0 +1,13 @@
+{
+  "id": "RESEARCH-next-remaining-item-6",
+  "status": "completed",
+  "role": "analyst",
+  "findings": "Recommend the shop logical-expire-default slice next: update ShopServiceImpl.queryById() to prefer CacheClient.queryWithLogicalExpire() while preserving cold-start behavior by seeding the logical-expire payload on cache misses. It is directly backed by the checklist and README, stays within ShopServiceImpl plus ShopServiceImplTest, and is lower risk than local-cache, Bloom-filter, or broader observability work.",
+  "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-6.md",
+  "files_modified": [
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-6.md",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-6.json",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json"
+  ],
+  "error": ""
+}

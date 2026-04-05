@@ -1,0 +1,143 @@
+[
+  {
+    "id": "IMPL-cacheclient-observability",
+    "title": "Add cache observability counters",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/utils/CacheClient.java",
+      "src/test/java/com/hmdp/utils/CacheClientTest.java"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-cacheclient-observability.md"
+  },
+  {
+    "id": "RESEARCH-next-remaining-item-2",
+    "title": "Choose next remaining task",
+    "role": "analyst",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-2.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-2.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-2.md"
+  },
+  {
+    "id": "IMPL-blog-like-edge-guard",
+    "title": "Harden blog like edge cases",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/service/impl/BlogServiceImpl.java",
+      "src/test/java/com/hmdp/service/impl/BlogServiceImplTest.java",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-blog-like-edge-guard.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-blog-like-edge-guard.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-blog-like-edge-guard.md"
+  },
+  {
+    "id": "RESEARCH-next-remaining-item-3",
+    "title": "Choose next remaining task",
+    "role": "analyst",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-3.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-3.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-3.md"
+  },
+  {
+    "id": "IMPL-cacheclient-rebuild-metrics",
+    "title": "Add cache rebuild metrics",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/utils/CacheClient.java",
+      "src/test/java/com/hmdp/utils/CacheClientTest.java",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-cacheclient-rebuild-metrics.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-cacheclient-rebuild-metrics.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-cacheclient-rebuild-metrics.md"
+  },
+  {
+    "id": "RESEARCH-next-remaining-item-4",
+    "title": "Choose next remaining task",
+    "role": "analyst",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-4.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-4.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-4.md"
+  },
+  {
+    "id": "IMPL-cacheclient-lock-wait-metrics",
+    "title": "Add cache mutex wait metrics",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/utils/CacheClient.java",
+      "src/test/java/com/hmdp/utils/CacheClientTest.java",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-cacheclient-lock-wait-metrics.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-cacheclient-lock-wait-metrics.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-cacheclient-lock-wait-metrics.md"
+  },
+  {
+    "id": "RESEARCH-next-remaining-item-5",
+    "title": "Choose next remaining task",
+    "role": "analyst",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-5.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-5.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-5.md"
+  },
+  {
+    "id": "RESEARCH-next-remaining-item-6",
+    "title": "Choose next remaining task",
+    "role": "analyst",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-6.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-6.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-6.md"
+  },
+  {
+    "id": "RESEARCH-next-remaining-item-8",
+    "title": "Choose next remaining task",
+    "role": "analyst",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-8.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-8.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-8.md"
+  },
+  {
+    "id": "RESEARCH-next-remaining-item-10",
+    "title": "Choose next remaining task",
+    "role": "analyst",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-10.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-10.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-10.md"
+  },
+  {
+    "id": "IMPL-cache-hotspot-metrics",
+    "title": "Add cache hotspot observability",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/utils/CacheClient.java",
+      "src/test/java/com/hmdp/utils/CacheClientTest.java",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-cache-hotspot-metrics.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-cache-hotspot-metrics.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-cache-hotspot-metrics.md"
+  }
+]

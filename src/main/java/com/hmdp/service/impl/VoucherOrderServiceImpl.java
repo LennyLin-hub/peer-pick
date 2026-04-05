@@ -12,12 +12,14 @@ import com.hmdp.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.aop.framework.AopContext;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.redis.connection.stream.*;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.PostConstruct;
@@ -39,6 +41,10 @@ import java.util.concurrent.Executors;
 @Service
 public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, VoucherOrder> implements IVoucherOrderService {
 
+    private static final String ORDER_STREAM_KEY = "stream.orders";
+    private static final String ORDER_STREAM_GROUP = "g1";
+    private static final String ORDER_STREAM_CONSUMER = "c1";
+
     @Resource
     private ISeckillVoucherService seckillVoucherService;
 
@@ -48,10 +54,11 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
     private RedissonClient redissonClient;
     @Resource
     private StringRedisTemplate stringRedisTemplate;
+    @Resource
+    @Lazy
+    private IVoucherOrderService proxyVoucherOrderService;
 
     private static final DefaultRedisScript<Long> SECKILL_SCRIPT;
-    // 代理对象
-    private IVoucherOrderService currentProxy;
 
     static {
         SECKILL_SCRIPT = new DefaultRedisScript<>();
@@ -71,13 +78,14 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
 
         @Override
         public void run() {
+            handlePendingList();
             while (true) {
                 try {
                     // 1.获取消息队列中的订单信息 XREADGROUP GROUP g1 c1 COUNT 1 BLOCK 2000 STREAMS s1 >
                     List<MapRecord<String, Object, Object>> list = stringRedisTemplate.opsForStream().read(
-                            Consumer.from("g1", "c1"),
+                            Consumer.from(ORDER_STREAM_GROUP, ORDER_STREAM_CONSUMER),
                             StreamReadOptions.empty().count(1).block(Duration.ofSeconds(2)),
-                            StreamOffset.create("stream.orders", ReadOffset.lastConsumed())
+                            StreamOffset.create(ORDER_STREAM_KEY, ReadOffset.lastConsumed())
                     );
                     // 2.判断订单信息是否为空
                     if (list == null || list.isEmpty()) {
@@ -91,7 +99,7 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
                     // 3.创建订单
                     handleVoucherOrder(voucherOrder);
                     // 4.确认消息 XACK
-                    stringRedisTemplate.opsForStream().acknowledge("s1", "g1", record.getId());
+                    acknowledgeOrderRecord(record.getId());
                 } catch (Exception e) {
                     log.error("处理订单异常", e);
                     handlePendingList();
@@ -115,14 +123,15 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
 //        }
     }
 
-        private void handlePendingList() {
+        @Scheduled(fixedDelay = 30000)
+        synchronized void handlePendingList() {
             while (true) {
                 try {
                     // 1.获取pending-list中的订单信息 XREADGROUP GROUP g1 c1 COUNT 1 BLOCK 2000 STREAMS s1 0
                     List<MapRecord<String, Object, Object>> list = stringRedisTemplate.opsForStream().read(
-                            Consumer.from("g1", "c1"),
+                            Consumer.from(ORDER_STREAM_GROUP, ORDER_STREAM_CONSUMER),
                             StreamReadOptions.empty().count(1),
-                            StreamOffset.create("stream.orders", ReadOffset.from("0"))
+                            StreamOffset.create(ORDER_STREAM_KEY, ReadOffset.from("0"))
                     );
                     // 2.判断订单信息是否为空
                     if (list == null || list.isEmpty()) {
@@ -136,7 +145,7 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
                     // 3.创建订单
                     handleVoucherOrder(voucherOrder);
                     // 4.确认消息 XACK
-                    stringRedisTemplate.opsForStream().acknowledge("s1", "g1", record.getId());
+                    acknowledgeOrderRecord(record.getId());
                 } catch (Exception e) {
                     log.error("处理订单异常", e);
 
@@ -151,7 +160,7 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
             }
         }
 
-    private void handleVoucherOrder(VoucherOrder voucherOrder) {
+    void handleVoucherOrder(VoucherOrder voucherOrder) {
         Long userId = voucherOrder.getUserId();
         RLock lock = redissonClient.getLock("lock:order:" + userId);
         boolean isLocked = lock.tryLock();
@@ -161,10 +170,14 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         }
         try {
             // 该方法非主线程调用，代理对象需要在主线程中获取。
-            currentProxy.createVoucherOrder(voucherOrder);
+            proxyVoucherOrderService.createVoucherOrder(voucherOrder);
         } finally {
             lock.unlock();
         }
+    }
+
+    void acknowledgeOrderRecord(RecordId recordId) {
+        stringRedisTemplate.opsForStream().acknowledge(ORDER_STREAM_KEY, ORDER_STREAM_GROUP, recordId);
     }
 
 
@@ -225,7 +238,12 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
             }
 
             // 7.创建订单
-            save(voucherOrder);
+            voucherOrder.setStatus(1);
+            try {
+                save(voucherOrder);
+            } catch (DuplicateKeyException e) {
+                log.warn("订单已存在，忽略重复下单请求，userId={}, voucherId={}, orderId={}", userId, voucherId, voucherOrder.getId());
+            }
         } finally {
             // 释放锁
             redisLock.unlock();
@@ -248,9 +266,7 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
             // 2.1.不为0 ，代表没有购买资格
             return Result.fail(r == 1 ? "库存不足" : "不能重复下单");
         }
-        // 3. 获取代理对象
-        currentProxy = (IVoucherOrderService) AopContext.currentProxy();
-        // 4.返回订单id
+        // 3. 订单消息已经写入 Stream，直接返回订单号
         return Result.ok(orderId);
     }
 

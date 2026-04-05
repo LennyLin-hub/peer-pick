@@ -1,0 +1,13 @@
+{
+  "id": "RESEARCH-next-remaining-item-5",
+  "status": "completed",
+  "role": "analyst",
+  "findings": "Recommend the shop cache-preheat helper next: add a saveShop2Redis-style logical-expire writer in ShopServiceImpl with a new ShopServiceImplTest. It is directly backed by the checklist and README, keeps the write set on currently clean files, is unit-testable with mocked Redis, and avoids the broader risk of switching queryById() to logical-expire reads immediately.",
+  "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-5.md",
+  "files_modified": [
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/RESEARCH-next-remaining-item-5.md",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/RESEARCH-next-remaining-item-5.json",
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json"
+  ],
+  "error": ""
+}
