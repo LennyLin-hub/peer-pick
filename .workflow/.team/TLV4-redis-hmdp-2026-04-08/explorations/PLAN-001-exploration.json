@@ -1,0 +1,68 @@
+{
+  "task_id": "PLAN-001",
+  "timestamp": "2026-04-08T16:16:09+08:00",
+  "query": "Explore sharding and distributed data preparation for voucher orders.",
+  "sources": [
+    "docs/hmdp-plus-upgrade-plan.md",
+    "docs/hmdp-plus-checklist.md",
+    "project_memory.md",
+    ".workflow/.team/TLV4-redis-hmdp-2026-04-07/discoveries/RESEARCH-001.json",
+    "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+    "src/main/java/com/hmdp/entity/VoucherOrder.java",
+    "src/main/java/com/hmdp/utils/RedisIdWorker.java",
+    "src/main/java/com/hmdp/config/MybatisConfig.java",
+    "src/main/resources/application.yaml",
+    "src/main/resources/db/hmdp.sql",
+    "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java"
+  ],
+  "relevant_files": [
+    {
+      "path": "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "why": "Owns order ID allocation, duplicate-order checks, durable persistence, reconciliation hooks, and retry-ledger repair paths."
+    },
+    {
+      "path": "src/main/java/com/hmdp/entity/VoucherOrder.java",
+      "why": "Current single-table entity maps directly to tb_voucher_order and is the main schema contract that must become shard-ready."
+    },
+    {
+      "path": "src/main/java/com/hmdp/utils/RedisIdWorker.java",
+      "why": "Existing global ID generator only accepts a key prefix and has no shard metadata seam."
+    },
+    {
+      "path": "src/main/java/com/hmdp/config/MybatisConfig.java",
+      "why": "Current MyBatis setup is single-datasource, pagination-only, and has no routing interceptor or shard context."
+    },
+    {
+      "path": "src/main/resources/application.yaml",
+      "why": "Current runtime still points at one MySQL datasource, which makes a single-DB sharded-table first increment the safest migration step."
+    },
+    {
+      "path": "src/main/resources/db/hmdp.sql",
+      "why": "DDL still defines one tb_voucher_order table and one tb_seckill_voucher table; shard tables and reconciliation tables are absent."
+    },
+    {
+      "path": "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "why": "Existing focused tests already lock in order-creation behavior and should be extended rather than replaced."
+    }
+  ],
+  "patterns": [
+    "Order creation already routes around duplicate purchases by user_id plus voucher_id, which makes userId the lowest-risk shard key for the first increment.",
+    "Order persistence and reconciliation are concentrated in VoucherOrderServiceImpl, so a repository/router seam can isolate most sharding prep without touching unrelated domains.",
+    "RedisIdWorker already supplies globally unique order IDs, but it does not expose shard metadata or accept route hints.",
+    "The runtime is still one datasource; introducing a logical routing layer with same-DB physical shard tables is the minimal sharding-prep increment.",
+    "Reconciliation and retry-ledger workflows are order-centric and must remain shard-local to avoid cross-shard scans on the first pass."
+  ],
+  "integration_points": [
+    "VoucherOrderServiceImpl.createVoucherOrder(...) and seckillVoucher(...)",
+    "VoucherOrderMapper / MyBatis-Plus persistence path",
+    "RedisIdWorker.nextId(\"order\")",
+    "DDL in src/main/resources/db/hmdp.sql",
+    "Focused service tests for duplicate-order, persistence failure, and reservation compensation flows"
+  ],
+  "recommendations": [
+    "Use userId as the order shard key for the first increment because the hot-path uniqueness rule and Redisson lock are already keyed by user.",
+    "Keep this increment on one datasource and split only tb_voucher_order plus its reconciliation companion tables into shard-suffixed physical tables.",
+    "Introduce a dedicated shard router and persistence seam before any attempt to cut over to true multi-datasource sharding middleware.",
+    "Treat seckill voucher stock tables, broader message reliability work, and all operational enhancements as out of scope for this increment."
+  ]
+}

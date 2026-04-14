@@ -1,0 +1,11 @@
+{
+  "entries": [
+    {
+      "task_id": "PLAN-001",
+      "query": "Explore sharding and distributed data preparation for voucher orders.",
+      "artifact": ".workflow/.team/TLV4-redis-hmdp-2026-04-08/explorations/PLAN-001-exploration.json",
+      "created_at": "2026-04-08T16:16:09+08:00",
+      "fresh_until": "2026-04-15T16:16:09+08:00"
+    }
+  ]
+}

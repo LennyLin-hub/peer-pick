@@ -1,0 +1,20 @@
+{
+  "id": "TASK-002",
+  "title": "Make order ID allocation shard-aware",
+  "description": "Refactor the order-facing ID allocation seam so order creation can correlate IDs with shard routing rules. Preserve Redis-backed global uniqueness while avoiding a hard dependency on a final shard-bit encoding scheme.",
+  "files": [
+    "src/main/java/com/hmdp/utils/RedisIdWorker.java",
+    "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+    "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java"
+  ],
+  "depends_on": [
+    "TASK-001"
+  ],
+  "convergence": {
+    "criteria": [
+      "Order creation no longer assumes a prefix-only nextId call with zero routing context.",
+      "The chosen seam supports global uniqueness and deterministic pairing with the order shard router.",
+      "Focused tests cover the order-creation path and prove that the routed ID seam does not change visible seckill success semantics."
+    ]
+  }
+}

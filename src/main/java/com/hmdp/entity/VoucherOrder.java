@@ -18,10 +18,11 @@ import java.time.LocalDateTime;
 @Data
 @EqualsAndHashCode(callSuper = false)
 @Accessors(chain = true)
-@TableName("tb_voucher_order")
+@TableName(VoucherOrder.LOGICAL_TABLE_NAME)
 public class VoucherOrder implements Serializable {
 
     private static final long serialVersionUID = 1L;
+    public static final String LOGICAL_TABLE_NAME = "tb_voucher_order";
 
     /**
      * 主键
@@ -48,6 +49,14 @@ public class VoucherOrder implements Serializable {
      * 订单状态，1：未支付；2：已支付；3：已核销；4：已取消；5：退款中；6：已退款
      */
     private Integer status;
+
+    public void setStatus(VoucherOrderStatus status) {
+        this.status = status == null ? null : status.getCode();
+    }
+
+    public VoucherOrderStatus getOrderStatus() {
+        return VoucherOrderStatus.fromCode(status);
+    }
 
     /**
      * 下单时间

@@ -1,5 +1,6 @@
 package com.hmdp.utils;
 
+import com.hmdp.config.RateLimitProperties;
 import com.hmdp.dto.UserDTO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -64,6 +65,87 @@ class LoginRateLimitInterceptorTest {
     }
 
     @Test
+    void preHandleBypassesWhitelistedIpRequests() throws Exception {
+        RateLimitProperties properties = new RateLimitProperties();
+        properties.getWhitelistIps().add("127.0.0.1");
+        Fixture fixture = createFixture(properties, 9L);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockHttpServletRequest request = fixture.request("/user/login");
+        request.setRemoteAddr("127.0.0.1");
+
+        boolean allowed = fixture.interceptor.preHandle(request, response, new Object());
+
+        assertTrue(allowed);
+        verify(fixture.valueOperations, never()).increment(anyString());
+    }
+
+    @Test
+    void preHandleIgnoresSpoofedForwardedForHeader() throws Exception {
+        RateLimitProperties properties = new RateLimitProperties();
+        properties.getWhitelistIps().add("127.0.0.1");
+        Fixture fixture = createFixture(properties, 6L);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockHttpServletRequest request = fixture.request("/user/code");
+        request.setRemoteAddr("10.0.0.1");
+        request.addHeader("X-Forwarded-For", "127.0.0.1");
+
+        boolean allowed = fixture.interceptor.preHandle(request, response, new Object());
+
+        assertFalse(allowed);
+        assertEquals(429, response.getStatus());
+    }
+
+    @Test
+    void preHandleUsesConfiguredLoginLimitOverride() throws Exception {
+        RateLimitProperties properties = new RateLimitProperties();
+        RateLimitProperties.Rule rule = new RateLimitProperties.Rule();
+        rule.setLimit(1L);
+        rule.setWindowSeconds(60L);
+        properties.getRules().put("user:login", rule);
+        Fixture fixture = createFixture(properties, 1L, 2L);
+
+        MockHttpServletResponse firstResponse = new MockHttpServletResponse();
+        MockHttpServletResponse secondResponse = new MockHttpServletResponse();
+
+        boolean firstAllowed = fixture.interceptor.preHandle(fixture.request("/user/login"), firstResponse, new Object());
+        boolean secondAllowed = fixture.interceptor.preHandle(fixture.request("/user/login"), secondResponse, new Object());
+
+        assertTrue(firstAllowed);
+        assertFalse(secondAllowed);
+        assertEquals(429, secondResponse.getStatus());
+    }
+
+    @Test
+    void preHandleRejectsBlogPublishRequestsAfterLimit() throws Exception {
+        Fixture fixture = createFixture(7L);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        UserDTO user = new UserDTO();
+        user.setId(18L);
+        UserHolder.saveUser(user);
+
+        boolean allowed = fixture.interceptor.preHandle(fixture.request("/blog"), response, new Object());
+
+        assertFalse(allowed);
+        assertEquals(429, response.getStatus());
+        assertTrue(response.getContentAsString().contains("发布内容过于频繁"));
+    }
+
+    @Test
+    void preHandleRejectsBlogCommentRequestsAfterLimit() throws Exception {
+        Fixture fixture = createFixture(13L);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        UserDTO user = new UserDTO();
+        user.setId(19L);
+        UserHolder.saveUser(user);
+
+        boolean allowed = fixture.interceptor.preHandle(fixture.request("/blog-comments"), response, new Object());
+
+        assertFalse(allowed);
+        assertEquals(429, response.getStatus());
+        assertTrue(response.getContentAsString().contains("评论内容过于频繁"));
+    }
+
+    @Test
     void preHandleRejectsSeckillRequestsAfterIpLimit() throws Exception {
         Fixture fixture = createFixture(21L);
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -113,6 +195,10 @@ class LoginRateLimitInterceptorTest {
     }
 
     private Fixture createFixture(Long... counters) {
+        return createFixture(new RateLimitProperties(), counters);
+    }
+
+    private Fixture createFixture(RateLimitProperties properties, Long... counters) {
         StringRedisTemplate stringRedisTemplate = mock(StringRedisTemplate.class);
         ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
@@ -123,7 +209,7 @@ class LoginRateLimitInterceptorTest {
             System.arraycopy(counters, 1, remaining, 0, remaining.length);
             when(valueOperations.increment(anyString())).thenReturn(counters[0], remaining);
         }
-        return new Fixture(new LoginRateLimitInterceptor(stringRedisTemplate), stringRedisTemplate, valueOperations);
+        return new Fixture(new LoginRateLimitInterceptor(stringRedisTemplate, properties), stringRedisTemplate, valueOperations);
     }
 
     private static class Fixture {
@@ -142,7 +228,7 @@ class LoginRateLimitInterceptorTest {
         private MockHttpServletRequest request(String uri) {
             MockHttpServletRequest request = new MockHttpServletRequest();
             request.setRequestURI(uri);
-            request.setRemoteAddr("127.0.0.1");
+            request.setRemoteAddr("10.0.0.1");
             return request;
         }
     }

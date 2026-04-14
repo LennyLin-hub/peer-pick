@@ -1,0 +1,91 @@
+{
+  "task_id": "PLAN-001",
+  "created_at": "2026-04-08T16:16:09+08:00",
+  "complexity": "Medium",
+  "route": "PLAN-001 -> ORCH-001 -> IMPL-{001..004} -> TEST-001 + REVIEW-001",
+  "summary": "Start sharding with a single-datasource, shard-ready order persistence increment: lock the shard key, make order ID generation route-aware, split voucher-order and reconciliation tables into shard-suffixed physical tables, and force all order persistence plus reconciliation entry points through a routing seam.",
+  "minimal_increment": {
+    "goal": "Prepare voucher-order data for future distributed deployment without introducing real multi-datasource infrastructure in the first pass.",
+    "why_now": [
+      "Upgrade docs and project memory both identify sharding / distributed data preparation as the next major backlog item.",
+      "The current runtime is stable after the Boot 3 and recovery work, so this is the lowest-risk point to introduce a routing seam before more order features accumulate.",
+      "User asked to prioritize sharding and explicitly exclude operational enhancements from the critical path."
+    ],
+    "in_scope": [
+      "Choose and codify the order shard key and routing contract.",
+      "Make order ID generation compatible with shard routing.",
+      "Introduce shard-ready persistence abstractions for voucher orders and shard-local reconciliation.",
+      "Add DDL / config / focused tests for shard-suffixed order tables in the current single database."
+    ],
+    "out_of_scope": [
+      "Operational enhancements such as buyer stats, reminders, pre-notice, and marketing triggers.",
+      "Kafka migration or broader message-governance expansion.",
+      "Real multi-datasource deployment, cross-region topology, or production traffic migration playbooks.",
+      "Sharding every hotspot table in one pass; the first increment only prepares order-centric tables."
+    ]
+  },
+  "design_decisions": {
+    "shard_key": {
+      "choice": "userId",
+      "reason": "The current duplicate-order guard, Redisson order lock, and the seckill write path already have userId at decision time, so userId-based routing avoids cross-shard duplicate checks."
+    },
+    "deployment_shape": {
+      "choice": "Same database, multiple physical order tables first",
+      "reason": "application.yaml still defines one datasource and MyBatis has no routing layer. Same-DB table sharding is the minimal way to prove the routing contract before adding datasource complexity."
+    },
+    "tables_in_first_increment": [
+      "tb_voucher_order_{00..NN}",
+      "tb_voucher_order_reconcile_{00..NN}"
+    ],
+    "tables_deferred": [
+      "tb_seckill_voucher",
+      "Operator / marketing / notification tables",
+      "Non-order social tables"
+    ]
+  },
+  "dependency_order": [
+    {
+      "order": 1,
+      "task_id": "TASK-001",
+      "name": "Shard contract and routing rules",
+      "outcome": "A deterministic OrderShardRouter contract, shard-count config, and a clear userId-based routing rule that every downstream change can reuse."
+    },
+    {
+      "order": 2,
+      "task_id": "TASK-002",
+      "name": "Shard-aware order ID seam",
+      "outcome": "Order ID creation can be correlated with routing and lookup flows without breaking existing Redis-backed uniqueness guarantees."
+    },
+    {
+      "order": 3,
+      "task_id": "TASK-003",
+      "name": "Routed order persistence and DDL prep",
+      "outcome": "VoucherOrder persistence, duplicate checks, and get-by-id style reads stop hitting a hard-coded single table and move behind a routing seam backed by shard-suffixed tables."
+    },
+    {
+      "order": 4,
+      "task_id": "TASK-004",
+      "name": "Shard-local reconciliation and regression coverage",
+      "outcome": "Retry-ledger / reconciliation paths use shard-local scans only, and focused tests prove routing determinism plus behavior parity."
+    }
+  ],
+  "acceptance_criteria": [
+    "A documented shard contract exists and chooses userId as the primary route key for voucher orders.",
+    "Order creation and duplicate-order checks can resolve a target shard without scanning all tables.",
+    "RedisIdWorker or its order-facing wrapper can produce IDs that remain globally unique and are usable alongside shard routing metadata.",
+    "DDL exists for shard-suffixed voucher-order and reconciliation tables, while the default dev runtime still works on one datasource.",
+    "VoucherOrderServiceImpl order persistence, lookup, and reconciliation entry points are routed through a dedicated abstraction instead of a single hard-coded table assumption.",
+    "Focused tests cover deterministic routing, duplicate-order behavior on the routed path, persistence-failure compensation parity, and shard-local reconciliation / retry-ledger queries."
+  ],
+  "risks": [
+    "Embedding shard bits directly into order IDs could create migration friction if the shard-count changes later; keep the first increment compatible with an external router contract.",
+    "MyBatis-Plus base service helpers assume a fixed table name, so persistence refactoring may need a repository seam instead of pure entity annotations.",
+    "Retry-ledger and reconciliation helpers currently live in VoucherOrderServiceImpl; their query footprint must be narrowed before table fan-out occurs."
+  ],
+  "handoff_artifacts": [
+    ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-001.json",
+    ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-002.json",
+    ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-003.json",
+    ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-004.json"
+  ]
+}

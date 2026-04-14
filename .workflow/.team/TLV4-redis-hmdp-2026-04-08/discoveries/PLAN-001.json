@@ -1,0 +1,23 @@
+{
+  "task_id": "PLAN-001",
+  "role": "planner",
+  "timestamp": "2026-04-08T16:16:09+08:00",
+  "complexity": "Medium",
+  "task_count": 4,
+  "approach": "Use userId-driven order sharding as the first increment, keep runtime on one datasource, add a route-aware ID and persistence seam, and prepare shard-suffixed order plus reconciliation tables before any broader distributed rollout.",
+  "plan_location": ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/",
+  "findings": {
+    "baseline": [
+      "Current docs and project memory both identify sharding as the next priority after the Boot 3, cache, rate-limit, and seckill recovery work.",
+      "VoucherOrderServiceImpl, RedisIdWorker, VoucherOrder, application.yaml, and hmdp.sql are the main integration points for the first increment."
+    ],
+    "scope_control": [
+      "Operational enhancements are intentionally excluded from the critical path.",
+      "The first increment is same-database sharded tables plus routing abstractions, not full multi-datasource infrastructure."
+    ],
+    "implementation_shape": [
+      "Use userId as the shard key because the order hot path already locks and deduplicates by user.",
+      "Defer non-order tables and broader message-reliability expansions until the routing seam is proven."
+    ]
+  }
+}

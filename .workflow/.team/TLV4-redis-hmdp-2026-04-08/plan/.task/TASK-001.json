@@ -1,0 +1,20 @@
+{
+  "id": "TASK-001",
+  "title": "Lock the voucher-order shard contract",
+  "description": "Codify the first-pass shard key, shard-count config, and router API for voucher orders. The contract must make userId-based routing explicit and define how downstream code asks for a target shard without depending on infrastructure-specific middleware.",
+  "files": [
+    "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+    "src/main/java/com/hmdp/entity/VoucherOrder.java",
+    "src/main/resources/application.yaml",
+    "src/main/java/com/hmdp/config/MybatisConfig.java",
+    "src/main/resources/db/hmdp.sql"
+  ],
+  "depends_on": [],
+  "convergence": {
+    "criteria": [
+      "The plan names userId as the order shard key and documents why it wins over voucherId and raw orderId for first-pass routing.",
+      "A router abstraction and shard-count configuration location are defined before any DDL or service changes start.",
+      "The contract explicitly states that this increment remains single-datasource and does not include operational features."
+    ]
+  }
+}

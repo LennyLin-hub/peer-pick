@@ -22,6 +22,35 @@ spring:
         timeout: 2000ms
   jackson:
     default-property-inclusion: non_null # JSON处理时忽略非空字段
+hmdp:
+  sharding:
+    voucher-order:
+      shard-count: 2
+  operator:
+    user-ids: []
+  rate-limit:
+    whitelist-ips:
+      - 127.0.0.1
+      - ::1
+    rules:
+      "user:code":
+        limit: 5
+        window-seconds: 60
+      "user:login":
+        limit: 10
+        window-seconds: 60
+      "blog:post":
+        limit: 6
+        window-seconds: 60
+      "blog:comment":
+        limit: 12
+        window-seconds: 60
+      "voucher-order:seckill:ip":
+        limit: 20
+        window-seconds: 10
+      "voucher-order:seckill:user":
+        limit: 3
+        window-seconds: 10
 mybatis-plus:
   type-aliases-package: com.hmdp.entity # 别名扫描包
 logging:

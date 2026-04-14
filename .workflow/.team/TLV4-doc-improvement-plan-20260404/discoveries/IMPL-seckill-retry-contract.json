@@ -1,0 +1,32 @@
+{
+  "task_id": "IMPL-seckill-retry-contract",
+  "worker": "IMPL-seckill-retry-contract",
+  "timestamp": "2026-04-05T23:39:00+08:00",
+  "type": "implementation",
+  "status": "completed",
+  "findings": "Seckill stream handling now keeps retryable lock-contention records pending instead of acknowledging them, and pending-list replay backs off instead of spinning on the same blocked record.",
+  "quality_score": null,
+  "supervision_verdict": null,
+  "error": null,
+  "data": {
+    "key_findings": [
+      "Lock contention is now retryable, not terminal",
+      "Main stream path only acks terminal outcomes",
+      "Pending replay backs off on retryable contention",
+      "Focused tests cover retryable non-ack behavior"
+    ],
+    "decisions": [
+      "Kept the fix narrow to stream retry semantics so reliability improves without adding schema or queue infrastructure."
+    ],
+    "files_modified": [
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "project_memory.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json"
+    ],
+    "verification": "tested"
+  },
+  "artifacts_produced": [
+    ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-contract.md"
+  ]
+}

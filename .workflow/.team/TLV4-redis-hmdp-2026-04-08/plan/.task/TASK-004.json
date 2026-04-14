@@ -1,0 +1,19 @@
+{
+  "id": "TASK-004",
+  "title": "Constrain reconciliation to shard-local scans and add regression coverage",
+  "description": "Update retry-ledger and reconciliation entry points so they operate on one routed shard at a time where possible, then add focused regression coverage around routing, duplicate-order protection, and persistence-failure compensation.",
+  "files": [
+    "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+    "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java"
+  ],
+  "depends_on": [
+    "TASK-003"
+  ],
+  "convergence": {
+    "criteria": [
+      "Reconciliation / retry-ledger reads do not introduce mandatory full-table fan-out for the first increment.",
+      "Focused tests prove routing determinism and preserve current compensation / duplicate-order guarantees.",
+      "Acceptance coverage explicitly excludes operational enhancements and broader messaging scope."
+    ]
+  }
+}

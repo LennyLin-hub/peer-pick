@@ -139,5 +139,129 @@
       ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-cache-hotspot-metrics.json"
     ],
     "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-cache-hotspot-metrics.md"
+  },
+  {
+    "id": "IMPL-seckill-retry-contract",
+    "title": "Harden seckill retry semantics for lock contention",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "project_memory.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-contract.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-seckill-retry-contract.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-contract.md"
+  },
+  {
+    "id": "IMPL-seckill-compensation-reconciliation",
+    "title": "Add seckill reservation compensation for durable order failures",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/main/resources/seckill_compensate.lua",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "project_memory.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-compensation-reconciliation.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-seckill-compensation-reconciliation.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-compensation-reconciliation.md"
+  },
+  {
+    "id": "IMPL-seckill-reconciliation-scan",
+    "title": "Add seckill reservation tracking and scheduled reconciliation",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/main/resources/seckill.lua",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "project_memory.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-reconciliation-scan.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-seckill-reconciliation-scan.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-reconciliation-scan.md"
+  },
+  {
+    "id": "IMPL-seckill-retry-ledger",
+    "title": "Add durable seckill retry ledger",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "project_memory.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-ledger.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-seckill-retry-ledger.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-ledger.md"
+  },
+  {
+    "id": "IMPL-seckill-retry-recovery-helper",
+    "title": "Add seckill retry ledger query and clear helpers",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/service/IVoucherOrderService.java",
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "project_memory.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-recovery-helper.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-seckill-retry-recovery-helper.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-recovery-helper.md"
+  },
+  {
+    "id": "IMPL-seckill-retry-replay-entry",
+    "title": "Add seckill retry ledger replay and dead-letter entrypoints",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/service/IVoucherOrderService.java",
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "project_memory.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-replay-entry.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-seckill-retry-replay-entry.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-replay-entry.md"
+  },
+  {
+    "id": "IMPL-seckill-retry-ledger-summary",
+    "title": "Add seckill retry ledger summary helper",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/service/IVoucherOrderService.java",
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "project_memory.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-ledger-summary.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-seckill-retry-ledger-summary.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-seckill-retry-ledger-summary.md"
+  },
+  {
+    "id": "IMPL-retry-ledger-idempotency",
+    "title": "Harden retry-ledger operator idempotency",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/tasks.json",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-retry-ledger-idempotency.md",
+      ".workflow/.team/TLV4-doc-improvement-plan-20260404/discoveries/IMPL-retry-ledger-idempotency.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-doc-improvement-plan-20260404/artifacts/IMPL-retry-ledger-idempotency.md"
   }
 ]

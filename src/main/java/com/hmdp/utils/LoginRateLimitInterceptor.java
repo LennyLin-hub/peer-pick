@@ -1,14 +1,15 @@
 package com.hmdp.utils;
 
 import cn.hutool.json.JSONUtil;
+import com.hmdp.config.RateLimitProperties;
 import com.hmdp.dto.Result;
 import com.hmdp.dto.UserDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -33,6 +34,20 @@ public class LoginRateLimitInterceptor implements HandlerInterceptor {
             RateLimitDimension.IP,
             "登录请求过于频繁，请稍后再试"
     );
+    private static final RateLimitRule BLOG_POST_RULE = new RateLimitRule(
+            "blog:post",
+            6,
+            60,
+            RateLimitDimension.USER,
+            "发布内容过于频繁，请稍后再试"
+    );
+    private static final RateLimitRule BLOG_COMMENT_RULE = new RateLimitRule(
+            "blog:comment",
+            12,
+            60,
+            RateLimitDimension.USER,
+            "评论内容过于频繁，请稍后再试"
+    );
     private static final RateLimitRule SECKILL_IP_RULE = new RateLimitRule(
             "voucher-order:seckill:ip",
             20,
@@ -49,15 +64,26 @@ public class LoginRateLimitInterceptor implements HandlerInterceptor {
     );
 
     private final StringRedisTemplate stringRedisTemplate;
+    private final RateLimitProperties rateLimitProperties;
 
     public LoginRateLimitInterceptor(StringRedisTemplate stringRedisTemplate) {
+        this(stringRedisTemplate, new RateLimitProperties());
+    }
+
+    public LoginRateLimitInterceptor(StringRedisTemplate stringRedisTemplate, RateLimitProperties rateLimitProperties) {
         this.stringRedisTemplate = stringRedisTemplate;
+        this.rateLimitProperties = rateLimitProperties;
     }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         List<RateLimitRule> rules = resolveRules(request.getRequestURI());
         if (rules.isEmpty()) {
+            return true;
+        }
+        if (isWhitelisted(request)) {
+            log.debug("rate limit bypassed by whitelist, uri={}, ip={}, userId={}",
+                    request.getRequestURI(), resolveClientIp(request), resolveUserId());
             return true;
         }
         try {
@@ -87,6 +113,12 @@ public class LoginRateLimitInterceptor implements HandlerInterceptor {
         if ("/user/login".equals(requestUri)) {
             return Collections.singletonList(LOGIN_RULE);
         }
+        if ("/blog".equals(requestUri)) {
+            return Collections.singletonList(BLOG_POST_RULE);
+        }
+        if ("/blog-comments".equals(requestUri)) {
+            return Collections.singletonList(BLOG_COMMENT_RULE);
+        }
         if (requestUri.startsWith("/voucher-order/seckill/")) {
             List<RateLimitRule> rules = new ArrayList<>(2);
             rules.add(SECKILL_IP_RULE);
@@ -103,17 +135,28 @@ public class LoginRateLimitInterceptor implements HandlerInterceptor {
         if (subject == null) {
             return RateLimitCheckResult.allowed();
         }
+        RateLimitProperties.RateLimitRuleConfig effectiveRule =
+                rateLimitProperties.resolve(rule.key, rule.limit, rule.windowSeconds);
         String requestUri = request.getRequestURI();
-        String windowBucket = String.valueOf(System.currentTimeMillis() / 1000 / rule.windowSeconds);
+        String windowBucket = String.valueOf(System.currentTimeMillis() / 1000 / effectiveRule.getWindowSeconds());
         String key = RATE_LIMIT_PREFIX + rule.key + ":" + subject + ":" + requestUri + ":" + windowBucket;
         Long count = stringRedisTemplate.opsForValue().increment(key);
         if (count != null && count == 1L) {
-            stringRedisTemplate.expire(key, rule.windowSeconds, TimeUnit.SECONDS);
+            stringRedisTemplate.expire(key, effectiveRule.getWindowSeconds(), TimeUnit.SECONDS);
         }
-        if (count != null && count > rule.limit) {
+        if (count != null && count > effectiveRule.getLimit()) {
             return RateLimitCheckResult.rejected(count);
         }
         return RateLimitCheckResult.allowed(count);
+    }
+
+    private boolean isWhitelisted(HttpServletRequest request) {
+        String clientIp = resolveClientIp(request);
+        if (rateLimitProperties.isWhitelistedIp(clientIp)) {
+            return true;
+        }
+        Long userId = resolveUserId();
+        return rateLimitProperties.isWhitelistedUser(userId);
     }
 
     private String resolveSubject(HttpServletRequest request, RateLimitDimension dimension) {
@@ -130,11 +173,6 @@ public class LoginRateLimitInterceptor implements HandlerInterceptor {
     }
 
     private String resolveClientIp(HttpServletRequest request) {
-        String forwardedFor = request.getHeader("X-Forwarded-For");
-        if (forwardedFor != null && !forwardedFor.isEmpty()) {
-            int separator = forwardedFor.indexOf(',');
-            return separator >= 0 ? forwardedFor.substring(0, separator).trim() : forwardedFor.trim();
-        }
         return request.getRemoteAddr();
     }
 

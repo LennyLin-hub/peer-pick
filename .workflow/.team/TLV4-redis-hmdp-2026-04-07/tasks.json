@@ -1,0 +1,46 @@
+[
+  {
+    "id": "RESEARCH-001",
+    "title": "Remaining work analysis",
+    "role": "analyst",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-07/artifacts/RESEARCH-001.md",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-07/discoveries/RESEARCH-001.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-redis-hmdp-2026-04-07/artifacts/RESEARCH-001.md"
+  },
+  {
+    "id": "IMPL-001",
+    "title": "Retry ledger aggregate summary helper",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-07/artifacts/IMPL-001.md",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-07/discoveries/IMPL-001.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-redis-hmdp-2026-04-07/artifacts/IMPL-001.md"
+  },
+  {
+    "id": "IMPL-002",
+    "title": "Retry ledger replay/dead-letter guardrails",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-07/artifacts/IMPL-002.md",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-07/discoveries/IMPL-002.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-redis-hmdp-2026-04-07/artifacts/IMPL-002.md"
+  },
+  {
+    "id": "IMPL-retry-ledger-repair-endpoints",
+    "title": "Expose retry-ledger repair endpoints",
+    "role": "executor",
+    "status": "completed",
+    "files": [
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-07/artifacts/IMPL-retry-ledger-repair-endpoints.md",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-07/discoveries/IMPL-retry-ledger-repair-endpoints.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-redis-hmdp-2026-04-07/artifacts/IMPL-retry-ledger-repair-endpoints.md"
+  }
+]

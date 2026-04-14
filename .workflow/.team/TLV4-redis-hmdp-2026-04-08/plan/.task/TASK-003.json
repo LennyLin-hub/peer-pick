@@ -1,0 +1,23 @@
+{
+  "id": "TASK-003",
+  "title": "Introduce routed order persistence and shard DDL",
+  "description": "Move voucher-order persistence, duplicate-order checks, and direct order reads behind a route-aware repository seam. Add shard-suffixed order and reconciliation tables in the existing single database so the routing contract is executable before multi-datasource work.",
+  "files": [
+    "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+    "src/main/java/com/hmdp/entity/VoucherOrder.java",
+    "src/main/resources/db/hmdp.sql",
+    "src/main/java/com/hmdp/config/MybatisConfig.java",
+    "src/main/resources/application.yaml"
+  ],
+  "depends_on": [
+    "TASK-001",
+    "TASK-002"
+  ],
+  "convergence": {
+    "criteria": [
+      "VoucherOrderServiceImpl order persistence paths resolve a target shard through a dedicated abstraction instead of assuming tb_voucher_order.",
+      "DDL exists for tb_voucher_order_{00..NN} and tb_voucher_order_reconcile_{00..NN}, with a safe local default shard count.",
+      "The default developer runtime can still start and run tests on one datasource."
+    ]
+  }
+}

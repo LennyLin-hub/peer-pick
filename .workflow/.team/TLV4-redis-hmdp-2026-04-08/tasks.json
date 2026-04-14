@@ -1,0 +1,123 @@
+[
+  {
+    "id": "PLAN-001",
+    "title": "Sharding implementation plan",
+    "role": "planner",
+    "status": "completed",
+    "pipeline_phase": "planning",
+    "description": "Define the first sharding increment, dependency order, and acceptance criteria for voucher-order distributed data preparation. Operational enhancements are explicitly out of scope.",
+    "depends_on": [],
+    "context_from": [
+      "docs/hmdp-plus-upgrade-plan.md",
+      "docs/hmdp-plus-checklist.md",
+      "project_memory.md",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-07/discoveries/RESEARCH-001.json"
+    ],
+    "files": [
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/artifacts/PLAN-001.md",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/explorations/PLAN-001-exploration.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/explorations/cache-index.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/plan.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-001.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-002.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-003.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-004.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/discoveries/PLAN-001.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-redis-hmdp-2026-04-08/artifacts/PLAN-001.md",
+    "findings": "Planned a medium-complexity sharding-prep increment around userId-based routing, shard-aware order ID allocation, routed voucher-order persistence, shard-suffixed DDL, and shard-local reconciliation coverage.",
+    "error": ""
+  },
+  {
+    "id": "RESEARCH-001",
+    "title": "Sharding discovery",
+    "role": "analyst",
+    "status": "completed",
+    "pipeline_phase": "discovery",
+    "description": "Research the current voucher-order and seckill persistence flow, ID generation, routing seams, and the minimum correct file set for the first sharding-prep increment.",
+    "depends_on": [
+      "PLAN-001"
+    ],
+    "context_from": [
+      "docs/hmdp-plus-upgrade-plan.md",
+      "docs/hmdp-plus-checklist.md",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/plan.json",
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/main/java/com/hmdp/utils/RedisIdWorker.java"
+    ],
+    "files": [
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/spec/spec-config.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/spec/discovery-context.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/artifacts/RESEARCH-001.md",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/discoveries/RESEARCH-001.json"
+    ],
+    "artifact": ".workflow/.team/TLV4-redis-hmdp-2026-04-08/artifacts/RESEARCH-001.md",
+    "findings": "Voucher-order persistence is still hard-wired to one MyBatis-Plus table, while routing decisions already naturally key off userId. The smallest safe sharding-prep slice is a userId-based router seam plus shard-aware order ID context, routed voucher-order persistence, shard-suffixed order/reconcile DDL, and targeted regression coverage.",
+    "error": ""
+  },
+  {
+    "id": "IMPL-001",
+    "title": "Sharding prep core implementation",
+    "role": "executor",
+    "status": "completed",
+    "pipeline_phase": "implementation",
+    "description": "Implement the minimal sharding-prep increment for voucher orders with a userId-based shard contract, shard-aware order ID seam, routed voucher-order persistence boundary, and smallest same-database schema/config support.",
+    "depends_on": [
+      "RESEARCH-001"
+    ],
+    "context_from": [
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/plan.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-001.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-002.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-003.json",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/.task/TASK-004.json"
+    ],
+    "files": [
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/artifacts/IMPL-001.md",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/discoveries/IMPL-001.json",
+      "src/main/java/com/hmdp/config/VoucherOrderShardingProperties.java",
+      "src/main/java/com/hmdp/order/VoucherOrderShardRouter.java",
+      "src/main/java/com/hmdp/order/UserIdVoucherOrderShardRouter.java",
+      "src/main/java/com/hmdp/order/VoucherOrderRoutingContext.java",
+      "src/main/java/com/hmdp/order/VoucherOrderIdGenerator.java",
+      "src/main/java/com/hmdp/order/VoucherOrderRepository.java",
+      "src/main/java/com/hmdp/order/MybatisVoucherOrderRepository.java",
+      "src/main/java/com/hmdp/entity/VoucherOrder.java",
+      "src/main/java/com/hmdp/config/MybatisConfig.java",
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/main/resources/application.yaml",
+      "src/main/resources/db/hmdp.sql",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "src/test/java/com/hmdp/order/UserIdVoucherOrderShardRouterTest.java",
+      "src/test/java/com/hmdp/order/MybatisVoucherOrderRepositoryTest.java"
+    ],
+    "artifact": ".workflow/.team/TLV4-redis-hmdp-2026-04-08/artifacts/IMPL-001.md",
+    "findings": "Implemented a minimal same-database sharding-prep slice for voucher orders: userId-based shard contract, shard-aware ID allocation wrapper, routed MyBatis repository boundary, dynamic table-name routing, shard-suffixed DDL/config, and focused regression tests.",
+    "error": ""
+  },
+  {
+    "id": "TEST-001",
+    "title": "Sharding prep tests",
+    "role": "tester",
+    "status": "completed",
+    "pipeline_phase": "testing",
+    "description": "Add targeted tests for the initial sharding-prep increment.",
+    "depends_on": [
+      "IMPL-001"
+    ],
+    "context_from": [
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/main/java/com/hmdp/utils/RedisIdWorker.java",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java"
+    ],
+    "files": [
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/artifacts/TEST-001.md",
+      ".workflow/.team/TLV4-redis-hmdp-2026-04-08/discoveries/TEST-001.json",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java",
+      "src/test/java/com/hmdp/utils/RedisIdWorkerTest.java"
+    ],
+    "artifact": ".workflow/.team/TLV4-redis-hmdp-2026-04-08/artifacts/TEST-001.md",
+    "findings": "Added focused regression tests for the current userId-based order boundary, seckill success semantics, and RedisIdWorker sequence allocation. Affected tests and the full Maven test suite both passed with a writable /tmp local repository.",
+    "error": ""
+  }
+]

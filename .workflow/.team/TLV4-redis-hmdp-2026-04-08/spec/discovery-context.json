@@ -1,0 +1,119 @@
+{
+  "task_id": "RESEARCH-001",
+  "status": "task_complete",
+  "summary": "The voucher-order write path is already naturally keyed by userId for locking and duplicate-order decisions, but persistence is still tightly coupled to a single MyBatis-Plus table and a single datasource. The first safe sharding-prep increment is therefore a routing seam, not infrastructure rollout.",
+  "complexity": "medium",
+  "codebase_present": true,
+  "discuss_verdict": "proceed_with_minimal_first_increment",
+  "dimensions": [
+    "voucher-order persistence flow",
+    "seckill reservation and stream handoff",
+    "order ID generation",
+    "routing seam absence",
+    "minimal touched files and risks"
+  ],
+  "seed_sources": [
+    "docs/hmdp-plus-upgrade-plan.md",
+    "docs/hmdp-plus-checklist.md",
+    ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/plan.json"
+  ],
+  "findings": {
+    "order_flow": [
+      {
+        "step": "Seckill entry allocates an order ID, executes Lua, and writes a stream event plus reservation tracking.",
+        "evidence": [
+          "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:747",
+          "src/main/resources/seckill.lua:2"
+        ]
+      },
+      {
+        "step": "A single-thread worker consumes Redis Stream records, acquires a user-scoped Redisson lock, and delegates to transactional order creation.",
+        "evidence": [
+          "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:90",
+          "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:196"
+        ]
+      },
+      {
+        "step": "Transactional creation checks duplicate orders by userId + voucherId, decrements stock on tb_seckill_voucher, then saves tb_voucher_order via MyBatis-Plus ServiceImpl helpers.",
+        "evidence": [
+          "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:296",
+          "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:700"
+        ]
+      }
+    ],
+    "persistence_boundaries": [
+      {
+        "area": "Voucher order",
+        "current_state": "Entity and mapper are hard-bound to tb_voucher_order, and service code uses query()/save()/getById() directly through ServiceImpl.",
+        "evidence": [
+          "src/main/java/com/hmdp/entity/VoucherOrder.java:21",
+          "src/main/java/com/hmdp/mapper/VoucherOrderMapper.java:12",
+          "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:297"
+        ]
+      },
+      {
+        "area": "Seckill voucher stock",
+        "current_state": "Stock remains in a single tb_seckill_voucher row keyed by voucherId; this table need not move in the first increment.",
+        "evidence": [
+          "src/main/java/com/hmdp/entity/SeckillVoucher.java:21",
+          "src/main/resources/db/hmdp.sql:85",
+          "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:300"
+        ]
+      },
+      {
+        "area": "Retry ledger and reservation tracking",
+        "current_state": "Recovery metadata is kept in Redis by orderId and summary scans iterate the full Redis sorted set; no shard-local persistence abstraction exists yet.",
+        "evidence": [
+          "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:215",
+          "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:369",
+          "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:430"
+        ]
+      }
+    ],
+    "id_generation": {
+      "current_state": "RedisIdWorker generates a timestamp-high / daily-sequence-low 64-bit ID using only a prefix such as order. It guarantees global uniqueness well enough for the current single logical table, but it carries no route context and no abstraction boundary for shard-aware allocation.",
+      "evidence": [
+        "src/main/java/com/hmdp/utils/RedisIdWorker.java:15",
+        "src/main/java/com/hmdp/utils/RedisIdWorker.java:27",
+        "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java:750"
+      ],
+      "test_coverage": [
+        "src/test/java/com/hmdp/HmDianPingApplicationTests.java:47",
+        "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java:880"
+      ]
+    },
+    "routing_abstractions": {
+      "current_state": "There is no datasource routing, no AbstractRoutingDataSource, no custom transaction manager, and no order repository abstraction. application.yaml defines one datasource and MyBatisConfig only installs pagination.",
+      "evidence": [
+        "src/main/resources/application.yaml:6",
+        "src/main/java/com/hmdp/config/MybatisConfig.java:10"
+      ]
+    },
+    "minimal_first_increment": {
+      "path": "Codify userId as the voucher-order shard key, introduce an OrderShardRouter plus order-facing ID allocation seam, move duplicate check / getById / save operations behind a routed order persistence abstraction, add shard-suffixed tb_voucher_order and tb_voucher_order_reconcile DDL in the same database, and extend focused VoucherOrderServiceImpl tests for routing determinism and compensation parity.",
+      "why_user_id": "The current lock key, duplicate-order check, and seckill entry all already have userId before persistence, so userId routing avoids cross-shard duplicate scans.",
+      "deferred_items": [
+        "Full multi-datasource deployment",
+        "Sharding tb_seckill_voucher in the first wave",
+        "Operational and marketing features",
+        "Kafka or broader message-governance changes"
+      ]
+    },
+    "likely_touched_files": [
+      "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+      "src/main/java/com/hmdp/service/IVoucherOrderService.java",
+      "src/main/java/com/hmdp/utils/RedisIdWorker.java",
+      "src/main/java/com/hmdp/entity/VoucherOrder.java",
+      "src/main/java/com/hmdp/config/MybatisConfig.java",
+      "src/main/resources/application.yaml",
+      "src/main/resources/db/hmdp.sql",
+      "src/test/java/com/hmdp/service/impl/VoucherOrderServiceImplTest.java"
+    ],
+    "risks": [
+      "The current duplicate-order guard relies on the database unique key user_id + voucher_id; routing must preserve that guarantee per shard.",
+      "hasDurableVoucherOrder() currently mixes getById(orderId) with userId + voucherId duplicate checks, so a partial routing change could create false negatives during reconciliation.",
+      "queryRetryLedgerSummary() currently scans every Redis ledger entry; if a future persistent reconcile table is sharded, summary design must avoid mandatory fan-out.",
+      "Embedding shard bits directly into order IDs too early would couple routing to a fixed shard count and complicate later expansion."
+    ]
+  }
+}

@@ -31,6 +31,118 @@ class ControllerDelegationTest {
     }
 
     @Test
+    void voucherOrderControllerDelegatesRetryLedgerQuery() {
+        IVoucherOrderService voucherOrderService = mock(IVoucherOrderService.class);
+        VoucherOrderController controller = new VoucherOrderController();
+        ReflectionTestUtils.setField(controller, "voucherOrderService", voucherOrderService);
+        Result expected = Result.ok("detail");
+        when(voucherOrderService.queryRetryLedger(100L)).thenReturn(expected);
+
+        Result actual = controller.queryRetryLedger(100L);
+
+        assertSame(expected, actual);
+        verify(voucherOrderService).queryRetryLedger(100L);
+    }
+
+    @Test
+    void voucherOrderControllerDelegatesRetryLedgerSummary() {
+        IVoucherOrderService voucherOrderService = mock(IVoucherOrderService.class);
+        VoucherOrderController controller = new VoucherOrderController();
+        ReflectionTestUtils.setField(controller, "voucherOrderService", voucherOrderService);
+        Result expected = Result.ok("summary");
+        when(voucherOrderService.queryRetryLedgerSummary()).thenReturn(expected);
+
+        Result actual = controller.queryRetryLedgerSummary();
+
+        assertSame(expected, actual);
+        verify(voucherOrderService).queryRetryLedgerSummary();
+    }
+
+    @Test
+    void voucherOrderControllerDelegatesMessageAuditTrailQuery() {
+        IVoucherOrderService voucherOrderService = mock(IVoucherOrderService.class);
+        VoucherOrderController controller = new VoucherOrderController();
+        ReflectionTestUtils.setField(controller, "voucherOrderService", voucherOrderService);
+        Result expected = Result.ok("audit");
+        when(voucherOrderService.queryVoucherOrderMessageAuditTrail(104L)).thenReturn(expected);
+
+        Result actual = controller.queryVoucherOrderMessageAuditTrail(104L);
+
+        assertSame(expected, actual);
+        verify(voucherOrderService).queryVoucherOrderMessageAuditTrail(104L);
+    }
+
+    @Test
+    void voucherOrderControllerPreservesMessageAuditTrailOrderIdValidation() {
+        IVoucherOrderService voucherOrderService = mock(IVoucherOrderService.class);
+        VoucherOrderController controller = new VoucherOrderController();
+        ReflectionTestUtils.setField(controller, "voucherOrderService", voucherOrderService);
+        Result expected = Result.fail("订单id不能为空");
+        when(voucherOrderService.queryVoucherOrderMessageAuditTrail(null)).thenReturn(expected);
+
+        Result actual = controller.queryVoucherOrderMessageAuditTrail(null);
+
+        assertSame(expected, actual);
+        verify(voucherOrderService).queryVoucherOrderMessageAuditTrail(null);
+    }
+
+    @Test
+    void voucherOrderControllerDelegatesRetryLedgerAdminSummary() {
+        IVoucherOrderService voucherOrderService = mock(IVoucherOrderService.class);
+        VoucherOrderController controller = new VoucherOrderController();
+        ReflectionTestUtils.setField(controller, "voucherOrderService", voucherOrderService);
+        Result expected = Result.ok("admin-summary");
+        when(voucherOrderService.queryRetryLedgerSummary()).thenReturn(expected);
+
+        Result actual = controller.queryRetryLedgerAdminSummary();
+
+        assertSame(expected, actual);
+        verify(voucherOrderService).queryRetryLedgerSummary();
+    }
+
+    @Test
+    void voucherOrderControllerDelegatesRetryLedgerClear() {
+        IVoucherOrderService voucherOrderService = mock(IVoucherOrderService.class);
+        VoucherOrderController controller = new VoucherOrderController();
+        ReflectionTestUtils.setField(controller, "voucherOrderService", voucherOrderService);
+        Result expected = Result.ok();
+        when(voucherOrderService.clearRetryLedgerEntry(101L)).thenReturn(expected);
+
+        Result actual = controller.clearRetryLedgerEntry(101L);
+
+        assertSame(expected, actual);
+        verify(voucherOrderService).clearRetryLedgerEntry(101L);
+    }
+
+    @Test
+    void voucherOrderControllerDelegatesRetryLedgerReplay() {
+        IVoucherOrderService voucherOrderService = mock(IVoucherOrderService.class);
+        VoucherOrderController controller = new VoucherOrderController();
+        ReflectionTestUtils.setField(controller, "voucherOrderService", voucherOrderService);
+        Result expected = Result.ok();
+        when(voucherOrderService.replayRetryLedgerEntry(102L)).thenReturn(expected);
+
+        Result actual = controller.replayRetryLedgerEntry(102L);
+
+        assertSame(expected, actual);
+        verify(voucherOrderService).replayRetryLedgerEntry(102L);
+    }
+
+    @Test
+    void voucherOrderControllerDelegatesRetryLedgerDeadLetter() {
+        IVoucherOrderService voucherOrderService = mock(IVoucherOrderService.class);
+        VoucherOrderController controller = new VoucherOrderController();
+        ReflectionTestUtils.setField(controller, "voucherOrderService", voucherOrderService);
+        Result expected = Result.ok();
+        when(voucherOrderService.markRetryLedgerDeadLetter(103L)).thenReturn(expected);
+
+        Result actual = controller.markRetryLedgerDeadLetter(103L);
+
+        assertSame(expected, actual);
+        verify(voucherOrderService).markRetryLedgerDeadLetter(103L);
+    }
+
+    @Test
     void blogControllerSaveDelegatesToBlogService() {
         IBlogService blogService = mock(IBlogService.class);
         BlogController controller = new BlogController();

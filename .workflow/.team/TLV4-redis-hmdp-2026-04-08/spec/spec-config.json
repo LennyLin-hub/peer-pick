@@ -1,0 +1,34 @@
+{
+  "task_id": "RESEARCH-001",
+  "role": "analyst",
+  "session_id": "TLV4-redis-hmdp-2026-04-08",
+  "problem_statement": "Identify the best first-step sharding or distributed data preparation path for voucher orders by mapping the current seckill order flow, persistence boundaries, ID generation, and any existing routing seams. The output must stay focused on the minimal correct preparatory increment, not a full distributed rollout.",
+  "target_users": [
+    "coordinator",
+    "planner",
+    "implementer",
+    "reviewer"
+  ],
+  "domain": "Spring Boot 3 + MyBatis-Plus + Redis Stream seckill order path in redis-hmdp",
+  "constraints": [
+    "Do not implement business code in this task",
+    "Operational enhancements are explicitly out of scope",
+    "Use the live repository state as source of truth because the worktree is dirty",
+    "Preserve the current single-datasource runtime in the first increment"
+  ],
+  "exploration_dimensions": [
+    "Current voucher-order and seckill persistence boundaries",
+    "Current order ID generation and shard suitability",
+    "Existing routing or multi-datasource abstractions, if any",
+    "Smallest file set for a first sharding-prep increment",
+    "Behavioral and data-consistency risks if persistence starts routing"
+  ],
+  "codebase_present": true,
+  "seed_sources": [
+    "docs/hmdp-plus-upgrade-plan.md",
+    "docs/hmdp-plus-checklist.md",
+    ".workflow/.team/TLV4-redis-hmdp-2026-04-08/plan/plan.json",
+    "src/main/java/com/hmdp/service/impl/VoucherOrderServiceImpl.java",
+    "src/main/resources/db/hmdp.sql"
+  ]
+}
