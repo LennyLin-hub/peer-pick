@@ -2,13 +2,13 @@ server:
   port: 8081
 spring:
   application:
-    name: hmdp
+    name: peer-pick
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    #    url: jdbc:mysql://127.0.0.1:3306/hmdp?useSSL=false&serverTimezone=UTC
+    #    url: jdbc:mysql://127.0.0.1:3306/peer_pick?useSSL=false&serverTimezone=UTC
     username: root
     password: 123456
-    url: jdbc:mysql://localhost:3306/hmdp?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://localhost:3306/peer_pick?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
   redis:
     host: 192.168.8.130
     port: 6379
@@ -22,7 +22,7 @@ spring:
         timeout: 2000ms
   jackson:
     default-property-inclusion: non_null # JSON处理时忽略非空字段
-hmdp:
+peer-pick:
   sharding:
     voucher-order:
       shard-count: 2
@@ -52,9 +52,9 @@ hmdp:
         limit: 3
         window-seconds: 10
 mybatis-plus:
-  type-aliases-package: com.hmdp.entity # 别名扫描包
+  type-aliases-package: com.peerpick.entity # 别名扫描包
 logging:
   level:
-    com.hmdp: debug
+    com.peerpick: debug
   pattern:
     dateformat: mm:ss.SSS

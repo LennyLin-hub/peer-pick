@@ -8,11 +8,11 @@
         <version>3.4.4</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com.hmdp</groupId>
-    <artifactId>hm-dianping</artifactId>
+    <groupId>com.peerpick</groupId>
+    <artifactId>peer-pick</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>hm-dianping</name>
-    <description>Demo project for Spring Boot</description>
+    <name>peer-pick</name>
+    <description>Peer Pick - Spring Boot Application</description>
     <properties>
         <java.version>17</java.version>
     </properties>
